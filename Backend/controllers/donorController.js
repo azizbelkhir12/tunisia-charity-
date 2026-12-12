@@ -1,10 +1,7 @@
 const Donor = require('../models/Donor');
 const Donation = require('../models/Donation');
 const Beneficiary = require('../models/Beneficiary');
-const express = require("express");
-const router = express.Router();
-const axios = require("axios");
-const { validationResult } = require('express-validator');
+const axios = require('axios');
 
 // Register a new donor
  exports.registerDonor = async (req, res) => {
@@ -13,8 +10,13 @@ const { validationResult } = require('express-validator');
   const { name, email, password, address, zipCode, phone, status, img  } = req.body;
 
   try {
+    const safeEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    if (!safeEmail) {
+      return res.status(400).json({ msg: 'A valid email is required' });
+    }
+
     // Check if the donor already exists
-    let donor = await Donor.findOne({ email });
+    let donor = await Donor.findOne({ email: { $eq: safeEmail } });
     if (donor) {
       return res.status(400).json({ msg: 'Donor already exists' });
     }
@@ -22,7 +24,7 @@ const { validationResult } = require('express-validator');
     // Create a new donor 
     donor = new Donor({
       name,
-      email,
+      email: safeEmail,
       password,
       address,
       zipCode,
@@ -105,8 +107,9 @@ exports.createDonation = async (req, res) => {
     const { amount, paymentMethod, paymentType , guestName, guestEmail,project, paymentId, status, donorId } = req.body;
     
     // Check for duplicate paymentId
-    if (paymentId) {
-      const existingDonation = await Donation.findOne({ paymentId });
+    const safePaymentId = typeof paymentId === 'string' ? paymentId.trim() : '';
+    if (safePaymentId) {
+      const existingDonation = await Donation.findOne({ paymentId: { $eq: safePaymentId } });
       if (existingDonation) {
         return res.status(200).json({ 
           success: true,
@@ -132,11 +135,10 @@ exports.createDonation = async (req, res) => {
       donorId,
       paymentMethod,
       paymentType, 
-      donorId,
       guestName: guestName,
       guestEmail: guestEmail,
       project,
-      paymentId,
+      paymentId: safePaymentId || undefined,
       status: donationStatus
     });
 
@@ -158,69 +160,85 @@ exports.createDonation = async (req, res) => {
 
 
 
-exports.payment =  async (req, res) => {
-  const url = "https://developers.flouci.com/api/generate_payment";
+exports.payment = async (req, res) => {
+  const url = 'https://developers.flouci.com/api/generate_payment';
+  const amount = Number(req.body.amount);
+
+  if (!Number.isInteger(amount) || amount <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid amount' });
+  }
+
+  if (!process.env.FLOUCI_APP_TOKEN || !process.env.FLOUCI_SECRET) {
+    return res.status(500).json({ success: false, message: 'Payment service is not configured' });
+  }
+
+  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:4200';
+  const allowedOrigins = [frontendUrl];
+  const requestedOrigin = typeof req.body?.origin === 'string' ? req.body.origin.trim() : '';
+  const safeOrigin = allowedOrigins.includes(requestedOrigin) ? requestedOrigin : frontendUrl;
+
   const payload = {
-    app_token: "cf57060b-a87e-48e6-9eb1-3f44e988f182",
+    app_token: process.env.FLOUCI_APP_TOKEN,
     app_secret: process.env.FLOUCI_SECRET,
-    amount: req.body.amount,
-    accept_card: "true",
-    session_timeout_secs: 2000,
-    success_link: "http://localhost:4200/donateur-compte/profil",
-    fail_link: "http://localhost:4200/donateur-compte/profil",
-    developer_tracking_id: "a838b500-ef34-42b4-b783-cc1712f1c22f",
+    amount,
+    accept_card: 'true',
+    session_timeout_secs: 1200,
+    success_link: `${safeOrigin}/donateur-compte/profil`,
+    fail_link: `${safeOrigin}/donateur-compte/profil`,
+    developer_tracking_id: process.env.FLOUCI_DEVELOPER_TRACKING_ID
   };
 
-  await axios
-    .post(url, payload)
-    .then((result) => {
-      res.send(result.data);
-    })
-    .catch((err) => {
-      console.log(err);
-    });
+  try {
+    const result = await axios.post(url, payload, { timeout: 15000 });
+    return res.status(200).json(result.data);
+  } catch (err) {
+    console.error('Flouci payment creation failed:', err.message);
+    return res.status(502).json({ success: false, message: 'Payment creation failed' });
+  }
 };
 
 exports.verifyPayment = async (req, res) => {
   try {
-    const paymentId = req.params.id;
-    const { amount, guestName, guestEmail } = req.body;
+    const paymentId = String(req.params.id || '').trim();
 
-    if (!paymentId) {
-      return res.status(400).json({ success: false, message: "Payment ID is required" });
+    if (!/^[A-Za-z0-9_-]+$/.test(paymentId)) {
+      return res.status(400).json({ success: false, message: 'Invalid payment ID' });
     }
 
-    const verificationUrl = `https://developers.flouci.com/api/verify_payment/${paymentId}`;
+    if (!process.env.FLOUCI_APP_TOKEN || !process.env.FLOUCI_SECRET) {
+      return res.status(500).json({ success: false, message: 'Payment service is not configured' });
+    }
+
+    const verificationUrl = `https://developers.flouci.com/api/verify_payment/${encodeURIComponent(paymentId)}`;
 
     const verificationResponse = await axios.get(verificationUrl, {
       headers: {
         'Content-Type': 'application/json',
-        'apppublic': 'cf57060b-a87e-48e6-9eb1-3f44e988f182',
-        'appsecret': process.env.FLOUCI_SECRET,
+        apppublic: process.env.FLOUCI_APP_TOKEN,
+        appsecret: process.env.FLOUCI_SECRET
       },
+      timeout: 15000
     });
 
     const verificationData = verificationResponse.data;
 
-    if (verificationData.success && verificationData.result?.status === "SUCCESS") {
+    if (verificationData.success && verificationData.result?.status === 'SUCCESS') {
       return res.status(200).json({
         success: true,
         message: 'Payment verified successfully',
-        paymentDetails: verificationData.result,
-      });
-    } else {
-      return res.status(400).json({
-        success: false,
-        message: 'Payment verification failed',
-        details: verificationData,
+        paymentDetails: verificationData.result
       });
     }
+
+    return res.status(400).json({
+      success: false,
+      message: 'Payment verification failed'
+    });
   } catch (error) {
-    console.error('Payment verification error:', error);
+    console.error('Payment verification error:', error.message);
     return res.status(500).json({
       success: false,
-      message: 'Error verifying payment',
-      error: error.response?.data || error.message || 'Unknown error',
+      message: 'Error verifying payment'
     });
   }
 };
@@ -231,15 +249,16 @@ exports.verifyPayment = async (req, res) => {
 exports.getDonationsByDonorId = async (req, res) => {
   try {
     const { id } = req.params; // Changed from donorId to id to match router
+    const safeId = typeof id === 'string' ? id.trim() : '';
 
-    if (!id) {
+    if (!safeId) {
       return res.status(400).json({
         success: false,
         message: 'Donor ID is required'
       });
     }
 
-    const donations = await Donation.find({ donorId: id }).sort({ createdAt: -1 });
+    const donations = await Donation.find({ donorId: { $eq: safeId } }).sort({ createdAt: -1 });
     // Note: Changed to use id but mapping to donorId in query
 
     res.status(200).json({

@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const crypto = require('crypto');
 
 const AbonnementSchema = new mongoose.Schema({
     volunteer: { 
@@ -24,7 +25,7 @@ const AbonnementSchema = new mongoose.Schema({
         type: String,
         unique: true,
         default: function() {
-            return `ABON-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+            return `ABON-${Date.now()}-${crypto.randomInt(0, 1000000).toString().padStart(6, '0')}`;
         }
     }
 }, { timestamps: true });

@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const DonorSchema = new mongoose.Schema({
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true },
-    password: { type: String, required: true },
+    password: { type: String, required: true, select: false },
     address: { type: String, required: true },
     zipCode: { type: String, required: true },
     phone: { type: String, required: true },

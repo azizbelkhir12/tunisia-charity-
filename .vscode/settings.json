@@ -1,0 +1,6 @@
+{
+    "sonarlint.connectedMode.project": {
+        "connectionId": "VSCode-PFE",
+        "projectKey": "azizbelkhir12_tunisia-charity"
+    }
+}

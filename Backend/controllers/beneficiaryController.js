@@ -5,7 +5,14 @@ exports.createBeneficiary = async (req, res) => {
 
     try {
         // Check if beneficiary exists
-        const existingBeneficiary = await Beneficiary.findOne({ email });
+        const safeEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+        if (!safeEmail) {
+            return res.status(400).json({
+                status: 'fail',
+                message: 'A valid email is required'
+            });
+        }
+        const existingBeneficiary = await Beneficiary.findOne({ email: { $eq: safeEmail } });
         if (existingBeneficiary) {
             return res.status(400).json({ 
                 status: 'fail',
@@ -20,10 +27,10 @@ exports.createBeneficiary = async (req, res) => {
             address,
             Age,
             gouvernorat,
-            email,
+            email: safeEmail,
             password,
             phoneNumber,
-            children: children || []
+            children: Array.isArray(children) ? children : []
         });
 
         // Remove password from output

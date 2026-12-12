@@ -1,6 +1,6 @@
 const Demande = require('../models/Demande');
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const Benevole = require('../models/Volunteer');
 const { sendEmail } = require('../config/mailer');
 
@@ -170,10 +170,7 @@ exports.requestOtp = async (req, res) => {
       isVerified: false
     });
 
-    const otp = Math.floor(
-      100000 +
-      Math.random() * 900000
-    ).toString();
+    const otp = crypto.randomInt(100000, 1000000).toString();
 
     const otpExpires = new Date(
       Date.now() +
@@ -326,13 +323,19 @@ exports.requestOtp = async (req, res) => {
 exports.verifyOTP = async (req, res) => {
   try {
     const { email, otp } = req.body;
+    const safeEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const safeOtp = typeof otp === 'string' ? otp.trim() : (typeof otp === 'number' ? String(otp) : '');
 
-    const user = await Demande.findOne({ email });
+    if (!safeEmail || !safeOtp) {
+      return res.status(400).json({ message: 'Email and OTP are required' });
+    }
+
+    const user = await Demande.findOne({ email: { $eq: safeEmail } });
     if (!user) return res.status(404).json({ message: 'User not found' });
 
     if (user.isVerified) return res.status(400).json({ message: 'User already verified' });
 
-    if (user.otp !== otp) return res.status(400).json({ message: 'Invalid OTP' });
+    if (String(user.otp) !== safeOtp) return res.status(400).json({ message: 'Invalid OTP' });
 
     if (Date.now() > user.otpExpires) return res.status(400).json({ message: 'OTP expired' });
 

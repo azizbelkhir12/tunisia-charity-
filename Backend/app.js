@@ -1,50 +1,50 @@
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
-
-dotenv.config(); 
 const bodyParser = require('body-parser');
-const http = require('http'); 
-const socketIo = require('socket.io'); // 
+const http = require('http');
+const socketIo = require('socket.io');
 const connectDB = require('./config/db');
 const routes = require('./routes/index.js');
 const donorRoutes = require('./routes/donorRoutes');
 const authRoutes = require('./routes/authRoutes');
-const feedbackRoutes = require("./routes/feedbackRoutes");
-const demanderRoutes = require("./routes/demandeRoutes");
+const feedbackRoutes = require('./routes/feedbackRoutes');
+const demanderRoutes = require('./routes/demandeRoutes');
 const volunteerRoutes = require('./routes/volunteerRoutes');
-const beneficiaryRoutes = require('./routes/beneficiaryRoutes'); 
+const beneficiaryRoutes = require('./routes/beneficiaryRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
-const donationRoutes  = require('./routes/donationRoutes');
+const donationRoutes = require('./routes/donationRoutes');
 const rapportRoutes = require('./routes/rapportRoutes');
 const projectRoutes = require('./routes/projectRoutes');
 const messageRoutes = require('./routes/messageRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const abonnementRoutes = require('./routes/abonnementRoutes');
 const translationRoutes = require('./routes/translationRoutes');
-const uploads = require('./utils/upload'); 
+
+dotenv.config();
+
 const app = express();
+const allowedOrigin = process.env.FRONTEND_URL || 'http://localhost:4200';
 
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
-    origin: '*'
+    origin: allowedOrigin,
+    methods: ['GET', 'POST']
   }
 });
 
-
-dotenv.config(); 
-
+app.disable('x-powered-by');
 app.use(bodyParser.json({ limit: '10mb' }));
 app.use(bodyParser.urlencoded({ limit: '10mb', extended: true }));
 
-//Middlewares
+// Middlewares
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:4200',
+  origin: allowedOrigin,
   credentials: true
 }));
 app.use(express.json());
-app.use('/uploads', express.static('uploads')); 
+app.use('/uploads', express.static('uploads'));
 
 require('./socket/socket')(io);
 
@@ -75,9 +75,8 @@ app.use('/api', translationRoutes);
 
 
 
-//server
-
-  const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
+// Server
+const PORT = process.env.PORT || 5000;
+server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
-}); 
+});

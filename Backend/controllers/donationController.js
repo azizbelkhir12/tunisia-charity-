@@ -1,14 +1,14 @@
 // donationController.js
 const Donation = require('../models/Donation');
 
-exports.createDonation = async (req, res) => {
+exports.createDonation = async (req, res) => {  
   try {
     const { amount, paymentMethod, paymentType , guestName, guestEmail,project, paymentId, status } = req.body;
     const donorId = req.userId || null;
 
-    // Check for duplicate paymentId
-    if (paymentId) {
-      const existingDonation = await Donation.findOne({ paymentId });
+    const safePaymentId = typeof paymentId === 'string' ? paymentId.trim() : '';
+    if (safePaymentId) {
+      const existingDonation = await Donation.findOne({ paymentId: { $eq: safePaymentId } });
       if (existingDonation) {
         return res.status(200).json({ 
           success: true,
@@ -37,7 +37,7 @@ exports.createDonation = async (req, res) => {
       guestName: donorId ? null : guestName,
       guestEmail: donorId ? null : guestEmail,
       project,
-      paymentId,
+      paymentId: safePaymentId || undefined,
       status: donationStatus
     });
 

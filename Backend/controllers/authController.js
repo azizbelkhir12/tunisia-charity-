@@ -1,12 +1,12 @@
 const jwt = require('jsonwebtoken');
-const crypto = require('crypto');
 const { sendEmail } = require('../config/mailer');
 const Donor = require('../models/Donor');
 const Volunteer = require('../models/Volunteer');
 const Beneficiary = require('../models/Beneficiary');
-const Admin = require('../models/Admin'); 
+const Admin = require('../models/Admin');
 const bcrypt = require('bcryptjs');
 const { getToken } = require('../utils/token');
+const { verifyToken, getJwtSecret, JWT_ALGORITHMS } = require('../utils/auth');
 
 const authCookieOptions = () => ({
   httpOnly: true,
@@ -28,6 +28,14 @@ exports.login = async (req, res) => {
             });
         }
 
+        const safeEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+        if (!safeEmail || typeof password !== 'string' || !password) {
+            return res.status(400).json({
+                status: 'fail',
+                message: 'Please provide both email and password'
+            });
+        }
+
         // Model selection
         const Model = {
             donor: Donor,
@@ -44,7 +52,7 @@ exports.login = async (req, res) => {
         }
 
         // Find user with password
-        const user = await Model.findOne({ email }).select('+password');
+        const user = await Model.findOne({ email: { $eq: safeEmail } }).select('+password');
         if (!user) {
             return res.status(401).json({
                 status: 'fail',
@@ -72,8 +80,8 @@ exports.login = async (req, res) => {
         // Generate token
         const token = jwt.sign(
             tokenPayload,
-            process.env.JWT_SECRET,
-            { expiresIn: process.env.JWT_EXPIRES_IN || '1d' }
+            getJwtSecret(),
+            { algorithm: 'HS256', expiresIn: process.env.JWT_EXPIRES_IN || '1d' }
         );
 
         res.cookie('authToken', token, authCookieOptions());
@@ -103,15 +111,19 @@ exports.login = async (req, res) => {
 exports.registerAdmin = async (req, res) => {
     try {
         const { email, password } = req.body;
+        const safeEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+        if (!safeEmail || typeof password !== 'string' || !password) {
+            return res.status(400).json({ message: 'Email and password are required' });
+        }
 
         // Check if admin already exists
-        const existingAdmin = await Admin.findOne({ email });
+        const existingAdmin = await Admin.findOne({ email: { $eq: safeEmail } });
         if (existingAdmin) {
             return res.status(400).json({ message: 'Admin already exists' });
         }
 
         // Create new admin
-        const newAdmin = new Admin({ email, password });
+        const newAdmin = new Admin({ email: safeEmail, password });
         await newAdmin.save();
 
         res.status(201).json({ message: 'Admin registered successfully' });
@@ -127,7 +139,6 @@ exports.registerAdmin = async (req, res) => {
 exports.forgotPassword = async (req, res) => {
   const { email, userType } = req.body;
 
-  const JWT_SECRET = process.env.JWT_SECRET;
   const JWT_EXPIRES_IN = '1h';
 
   try {
@@ -144,6 +155,13 @@ exports.forgotPassword = async (req, res) => {
       });
     }
 
+    const safeEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    if (!safeEmail) {
+      return res.status(400).json({
+        message: 'Email invalide.'
+      });
+    }
+
     const Models = {
       admin: Admin,
       beneficiary: Beneficiary,
@@ -152,17 +170,18 @@ exports.forgotPassword = async (req, res) => {
     };
 
     const Model = Models[userType];
+    if (!Model) {
+      return res.status(400).json({
+        message: "Type d'utilisateur invalide."
+      });
+    }
 
-    const user = await Model.findOne({ email });
+    const user = await Model.findOne({ email: { $eq: safeEmail } });
 
     if (!user) {
       return res.status(404).json({
         message: 'Utilisateur non trouvé.'
       });
-    }
-
-    if (!JWT_SECRET) {
-      throw new Error('JWT_SECRET is not configured');
     }
 
     const token = jwt.sign(
@@ -172,8 +191,9 @@ exports.forgotPassword = async (req, res) => {
         id: user._id,
         purpose: 'password_reset'
       },
-      JWT_SECRET,
+      getJwtSecret(),
       {
+        algorithm: 'HS256',
         expiresIn: JWT_EXPIRES_IN
       }
     );
@@ -251,22 +271,17 @@ exports.forgotPassword = async (req, res) => {
   }
 };
 exports.resetPassword = async (req, res) => {
-  // Get token from either body or query
-  const token = req.body.token || req.query.token;
-  const { newPassword } = req.body;
-  const JWT_SECRET = process.env.JWT_SECRET;
+  // Get token from request body only (avoid leaking tokens in URLs/logs)
+  const { token, newPassword } = req.body;
 
   try {
     if (!token || !newPassword) {
       return res.status(400).json({ message: 'Token et nouveau mot de passe requis.' });
     }
 
-    // Decode the token if it came from URL
-    const decodedToken = decodeURIComponent(token);
-
     // Verify token
-    const decoded = jwt.verify(decodedToken, JWT_SECRET);
-    
+    const decoded = verifyToken(token);
+
     // Additional security check
     if (decoded.purpose !== 'password_reset') {
       return res.status(400).json({ message: 'Token invalide.' });
@@ -291,8 +306,8 @@ exports.resetPassword = async (req, res) => {
       return res.status(404).json({ message: 'Utilisateur non trouvé.' });
     }
 
-    // Update password
-    user.password = await bcrypt.hash(newPassword, 10);
+    // Update password (model pre-save hook handles hashing)
+    user.password = newPassword;
     await user.save();
 
     res.status(200).json({ message: 'Mot de passe mis à jour avec succès.' });
@@ -317,7 +332,7 @@ exports.getCurrentUser = async (req, res) => {
       return res.status(401).json({ message: 'Authentication required' });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = verifyToken(token);
     const Models = {
       donor: Donor,
       volunteer: Volunteer,

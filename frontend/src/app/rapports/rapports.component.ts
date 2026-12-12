@@ -172,24 +172,26 @@ export class RapportsComponent implements OnInit {
       window.open('', '_blank');
 
     if (previewWindow) {
+      previewWindow.opener = null;
 
       previewWindow.document.title =
         this.translate.instant(
           'REPORTS_PAGE.PREVIEW.LOADING_TITLE'
         );
 
-      previewWindow.document.body.innerHTML = `
-        <p style="
-          font-family: Arial, sans-serif;
-          text-align: center;
-          margin-top: 40px;
-          color: #5a5a5a;
-        ">
-          ${this.translate.instant(
-            'REPORTS_PAGE.PREVIEW.LOADING'
-          )}
-        </p>
-      `;
+      const body = previewWindow.document.body;
+      body.textContent = '';
+
+      const loading = previewWindow.document.createElement('p');
+      loading.style.fontFamily = 'Arial, sans-serif';
+      loading.style.textAlign = 'center';
+      loading.style.marginTop = '40px';
+      loading.style.color = '#5a5a5a';
+      loading.textContent = this.translate.instant(
+        'REPORTS_PAGE.PREVIEW.LOADING'
+      );
+
+      body.appendChild(loading);
     }
 
     this.rapportService

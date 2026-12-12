@@ -2,7 +2,25 @@ const Contact = require("../models/Feedback");
 
 exports.submitFeedbackForm = async (req, res) => {
   try {
-    const contact = new Contact(req.body);
+    const { name, email, subject, message } = req.body || {};
+    const safeName = typeof name === 'string' ? name.trim() : '';
+    const safeEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const safeSubject = typeof subject === 'string' ? subject.trim() : '';
+    const safeMessage = typeof message === 'string' ? message.trim() : '';
+
+    if (!safeName || !safeEmail || !safeSubject || !safeMessage) {
+      return res.status(400).json({
+        success: false,
+        message: "Tous les champs sont requis.",
+      });
+    }
+
+    const contact = new Contact({
+      name: safeName,
+      email: safeEmail,
+      subject: safeSubject,
+      message: safeMessage,
+    });
     await contact.save();
     
     res.status(201).json({

@@ -431,7 +431,7 @@ exports.markAllNotificationsAsRead = async (req, res) => {
 
 
 exports.emailBeneficiary = async (req, res) => {
-  const { email, broadcast } = req.body;
+  const { email, broadcast } = req.body || {};
 
   try {
     let beneficiaries;
@@ -441,7 +441,11 @@ exports.emailBeneficiary = async (req, res) => {
       beneficiaries = await Beneficiary.find({}, 'email firstName');
     } else {
       // Fetch a specific beneficiary
-      const single = await Beneficiary.findOne({ email }, 'email firstName');
+      const safeEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+      if (!safeEmail) {
+        return res.status(400).json({ message: 'A valid email is required.' });
+      }
+      const single = await Beneficiary.findOne({ email: { $eq: safeEmail } }, 'email firstName');
       if (!single) {
         return res.status(404).json({ message: 'Bénéficiaire non trouvé.' });
       }
