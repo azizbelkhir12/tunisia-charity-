@@ -1,38 +1,62 @@
+'use strict';
+
 require('dotenv').config();
 
-const nodemailer = require('nodemailer');
+const Mailjet = require('node-mailjet');
+let mailjetClient;
 
-const requiredEmailVariables = [
-  'EMAIL_HOST',
-  'EMAIL_PORT',
-  'EMAIL_USER',
-  'EMAIL_PASS',
-  'EMAIL_FROM',
-];
+function getClient() {
+  const { MJ_APIKEY_PUBLIC, MJ_APIKEY_PRIVATE } = process.env;
+  const missing = [
+    ['MJ_APIKEY_PUBLIC', MJ_APIKEY_PUBLIC],
+    ['MJ_APIKEY_PRIVATE', MJ_APIKEY_PRIVATE],
+  ].filter(([, value]) => !value).map(([name]) => name);
 
-const missingVariables = requiredEmailVariables.filter(
-  (variable) => !process.env[variable],
-);
+  if (missing.length) {
+    throw new Error(`Configuration Mailjet manquante : ${missing.join(', ')}`);
+  }
 
-if (missingVariables.length > 0) {
-  throw new Error(
-    `Variables SMTP manquantes : ${missingVariables.join(', ')}`,
-  );
+  if (!mailjetClient) {
+    mailjetClient = Mailjet.apiConnect(MJ_APIKEY_PUBLIC, MJ_APIKEY_PRIVATE, {
+      options: { timeout: 15000 },
+    });
+  }
+  return mailjetClient;
 }
 
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST,
-  port: Number(process.env.EMAIL_PORT),
-  secure: process.env.EMAIL_SECURE === 'true',
+async function sendEmail({ to, subject, html, text, name }) {
+  if (typeof to !== 'string' || !to.trim()) throw new TypeError('Une adresse destinataire est requise.');
+  if (typeof subject !== 'string' || !subject.trim()) throw new TypeError('Un sujet est requis.');
+  if (!html && !text) throw new TypeError('Un contenu HTML ou texte est requis.');
 
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
+  const fromEmail = process.env.EMAIL_FROM;
+  if (!fromEmail) throw new Error('Configuration Mailjet manquante : EMAIL_FROM');
 
-  connectionTimeout: 20000,
-  greetingTimeout: 20000,
-  socketTimeout: 30000,
-});
+  const message = {
+    From: {
+      Email: fromEmail,
+      Name: process.env.EMAIL_FROM_NAME || 'Tunisia Charity',
+    },
+    To: [{ Email: to.trim(), ...(name ? { Name: name } : {}) }],
+    Subject: subject,
+    ...(html ? { HTMLPart: html } : {}),
+    ...(text ? { TextPart: text } : {}),
+  };
 
-module.exports = transporter;
+  const result = await getClient()
+    .post('send', { version: 'v3.1' })
+    .request({ Messages: [message] });
+
+  const responseMessage = result.body?.Messages?.[0];
+  if (responseMessage?.Status !== 'success') {
+    const detail = responseMessage?.Errors?.map((item) => item.ErrorMessage).join('; ');
+    throw new Error(detail || 'Mailjet n’a pas accepté le message.');
+  }
+
+  return {
+    messageId: responseMessage.To?.[0]?.MessageID,
+    response: result.body,
+  };
+}
+
+module.exports = { sendEmail };

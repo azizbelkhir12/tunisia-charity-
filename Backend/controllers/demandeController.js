@@ -2,8 +2,7 @@ const Demande = require('../models/Demande');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const Benevole = require('../models/Volunteer');
-const nodemailer = require('nodemailer');
-const transporter = require('../config/mailer');
+const { sendEmail } = require('../config/mailer');
 
 
 
@@ -11,11 +10,6 @@ exports.requestOtp = async (req, res) => {
   let normalizedEmail = '';
 
   try {
-    console.log(
-      'requestOtp body:',
-      req.body
-    );
-
     const {
       name,
       Prenom,
@@ -208,39 +202,10 @@ exports.requestOtp = async (req, res) => {
       status: 'pending'
     });
 
-    const transporter =
-      nodemailer.createTransport({
-        host:
-          process.env.EMAIL_HOST,
-
-        port:
-          Number(
-            process.env.EMAIL_PORT
-          ),
-
-        secure:
-          process.env.EMAIL_SECURE ===
-          'true',
-
-        auth: {
-          user:
-            process.env.EMAIL_USER,
-
-          pass:
-            process.env.EMAIL_PASS
-        }
-      });
-
-    await transporter.sendMail({
-      from:
-        process.env.EMAIL_FROM,
-
-      to:
-        normalizedEmail,
-
-      subject:
-        'Votre code de vérification - Tunisia Charity',
-
+    await sendEmail({
+      to: normalizedEmail,
+      name: cleanPrenom,
+      subject: 'Votre code de vérification - Tunisia Charity',
       html: `
         <div
           style="
@@ -537,9 +502,9 @@ exports.rejectDemande = async (req, res) => {
   const frontendUrl =
     process.env.FRONTEND_URL || 'http://localhost:4200';
 
-  const info = await transporter.sendMail({
-    from: process.env.EMAIL_FROM,
+  const info = await sendEmail({
     to: email,
+    name: fullName,
     subject: 'Votre demande de bénévolat a été acceptée !',
 
     html: `
@@ -588,9 +553,9 @@ async function sendRejectionEmail(email, fullName) {
   const frontendUrl =
     process.env.FRONTEND_URL || 'http://localhost:4200';
 
-  const info = await transporter.sendMail({
-    from: process.env.EMAIL_FROM,
+  const info = await sendEmail({
     to: email,
+    name: fullName,
     subject:
       "Votre demande de bénévolat n'a pas été acceptée",
 

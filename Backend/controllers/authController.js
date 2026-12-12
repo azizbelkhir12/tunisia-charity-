@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
-const nodemailer = require('nodemailer');
+const { sendEmail } = require('../config/mailer');
 const Donor = require('../models/Donor');
 const Volunteer = require('../models/Volunteer');
 const Beneficiary = require('../models/Beneficiary');
@@ -183,18 +183,7 @@ exports.forgotPassword = async (req, res) => {
     const resetUrl =
       `${process.env.FRONTEND_URL}/reset-password?token=${encodedToken}`;
 
-    const transporter = nodemailer.createTransport({
-      host: process.env.EMAIL_HOST,
-      port: Number(process.env.EMAIL_PORT),
-      secure: process.env.EMAIL_SECURE === 'true',
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-      }
-    });
-
-    const emailResult = await transporter.sendMail({
-      from: process.env.EMAIL_FROM,
+    const emailResult = await sendEmail({
       to: user.email,
       subject: 'Réinitialisation de votre mot de passe',
       html: `

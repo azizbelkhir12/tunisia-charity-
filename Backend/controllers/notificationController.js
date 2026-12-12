@@ -1,7 +1,7 @@
 const Notification = require('../models/Notification');
 const Beneficiary = require('../models/Beneficiary');
 const Volunteer = require('../models/Volunteer');
-const nodemailer = require('nodemailer');
+const { sendEmail } = require('../config/mailer');
 const mongoose = require('mongoose');
 
 // Send notification to beneficiary
@@ -448,19 +448,12 @@ exports.emailBeneficiary = async (req, res) => {
       beneficiaries = [single];
     }
 
-    const transporter = nodemailer.createTransport({
-      host: process.env.EMAIL_HOST,
-      port: parseInt(process.env.EMAIL_PORT, 10),
-      secure: false,
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-      }
-    });
-
-    // Send emails
-    for (const beneficiary of beneficiaries) {
-      const htmlContent = `
+    const results = [];
+    const batchSize = 50;
+    for (let offset = 0; offset < beneficiaries.length; offset += batchSize) {
+      const batch = beneficiaries.slice(offset, offset + batchSize);
+      const batchResults = await Promise.allSettled(batch.map(async (beneficiary) => {
+        const htmlContent = `
         <p>Bonjour ${beneficiary.firstName || ''},</p>
         <p>Vous avez des nouveaux notification(s) disponible(s) dans votre compte sur la plateforme.</p>
         <p>Connectez-vous pour les consulter.</p>
@@ -468,18 +461,24 @@ exports.emailBeneficiary = async (req, res) => {
         <p>Cordialement,<br/>L'équipe de la plateforme</p>
       `;
 
-      await transporter.sendMail({
-        from: `"Support" <${process.env.EMAIL_USER}>`,
-        to: beneficiary.email,
-        subject: '[- Nouvelles Notifications réçu ! Rendez-vous sur la plateforme -]',
-        html: htmlContent
-      });
+        return sendEmail({
+          to: beneficiary.email,
+          name: beneficiary.firstName || '',
+          subject: '[- Nouvelles Notifications réçu ! Rendez-vous sur la plateforme -]',
+          html: htmlContent
+        });
+      }));
+      results.push(...batchResults);
     }
+    const sent = results.filter((result) => result.status === 'fulfilled').length;
+    const failed = results.length - sent;
 
-    res.status(200).json({
+    res.status(failed ? 207 : 200).json({
+      sent,
+      failed,
       message: broadcast
-        ? 'Emails envoyés à tous les bénéficiaires.'
-        : 'Email envoyé au bénéficiaire.'
+        ? `Emails envoyés à ${sent} bénéficiaire(s).`
+        : (failed ? 'Échec de l’envoi de l’email.' : 'Email envoyé au bénéficiaire.')
     });
   } catch (error) {
     console.error('Erreur lors de l’envoi des notifications :', error);

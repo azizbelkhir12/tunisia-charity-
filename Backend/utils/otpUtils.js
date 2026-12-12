@@ -1,6 +1,6 @@
 // utils/otpUtils.js
 const crypto = require('crypto');
-const nodemailer = require('nodemailer');
+const { sendEmail } = require('../config/mailer');
 
 // Generate random OTP
 const generateOTP = () => {
@@ -10,20 +10,10 @@ const generateOTP = () => {
 // Store OTPs temporarily (in production, use Redis)
 const otpStore = new Map();
 
-// Email transporter configuration
-const transporter = nodemailer.createTransport({
-    service: 'gmail', // or your email service
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-    }
-});
-
 // Send OTP email
 const sendOTPEmail = async (email, otp) => {
     try {
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
+        await sendEmail({
             to: email,
             subject: 'Email Verification OTP - Volunteer Application',
             html: `
@@ -37,9 +27,7 @@ const sendOTPEmail = async (email, otp) => {
                     <p>If you didn't request this verification, please ignore this email.</p>
                 </div>
             `
-        };
-
-        await transporter.sendMail(mailOptions);
+        });
         return { success: true };
     } catch (error) {
         console.error('Error sending email:', error);
