@@ -12,14 +12,12 @@ const feedbackRoutes = require('./routes/feedbackRoutes');
 const demanderRoutes = require('./routes/demandeRoutes');
 const volunteerRoutes = require('./routes/volunteerRoutes');
 const beneficiaryRoutes = require('./routes/beneficiaryRoutes');
-const paymentRoutes = require('./routes/paymentRoutes');
 const donationRoutes = require('./routes/donationRoutes');
 const rapportRoutes = require('./routes/rapportRoutes');
 const projectRoutes = require('./routes/projectRoutes');
 const messageRoutes = require('./routes/messageRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
-const abonnementRoutes = require('./routes/abonnementRoutes');
-const translationRoutes = require('./routes/translationRoutes');
+
 
 dotenv.config();
 
@@ -62,15 +60,13 @@ app.use('/api/auth', authRoutes);
 app.use("/api/feedback", feedbackRoutes);
 app.use("/api/demande", demanderRoutes);
 app.use("/api/volunteers", volunteerRoutes);
-app.use('/api/beneficiaries', beneficiaryRoutes);
-app.use('/api/payment', paymentRoutes); 
+app.use('/api/beneficiaries', beneficiaryRoutes); 
 app.use('/api/donations', donationRoutes);
 app.use('/api/rapport', rapportRoutes); 
 app.use('/api/projects', projectRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/notifications', notificationRoutes);
-app.use('/api/abonnement', abonnementRoutes);
-app.use('/api', translationRoutes);
+
 
 
 

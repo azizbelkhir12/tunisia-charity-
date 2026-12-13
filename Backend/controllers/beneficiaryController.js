@@ -207,24 +207,37 @@ exports.deleteBeneficiary = async (req, res) => {
 
 
 
+
 exports.submitDocuments = async (req, res) => {
   try {
     const { id } = req.params;
 
-    if (!req.files || req.files.length === 0) {
+    // Support both single-file and multiple-file uploads
+    let files = [];
+
+    if (req.file) {
+      files = [req.file];
+    } else if (req.files && Array.isArray(req.files)) {
+      files = req.files;
+    }
+
+    // Check if at least one file was uploaded
+    if (files.length === 0) {
       return res.status(400).json({
-        error: 'No documents provided'
+        success: false,
+        message: 'No document provided'
       });
     }
 
+    // Get descriptions
     let descriptions = req.body.descriptions || [];
 
-    // If only one description was sent
     if (!Array.isArray(descriptions)) {
       descriptions = [descriptions];
     }
 
-    const documents = req.files.map((file, index) => ({
+    // Convert uploaded files into MongoDB documents
+    const documents = files.map((file, index) => ({
       data: file.buffer,
       originalName: file.originalname,
       mimeType: file.mimetype,
@@ -232,6 +245,7 @@ exports.submitDocuments = async (req, res) => {
       description: descriptions[index] || ''
     }));
 
+    // Find beneficiary and add documents
     const beneficiary = await Beneficiary.findByIdAndUpdate(
       id,
       {
@@ -249,21 +263,24 @@ exports.submitDocuments = async (req, res) => {
 
     if (!beneficiary) {
       return res.status(404).json({
-        error: 'Beneficiary not found'
+        success: false,
+        message: 'Beneficiary not found'
       });
     }
 
-    res.status(200).json({
-      message: 'Documents uploaded successfully',
+    return res.status(200).json({
+      success: true,
+      message: 'Document(s) uploaded successfully',
       documents: beneficiary.documents
     });
 
   } catch (error) {
     console.error('Error uploading documents:', error);
 
-    res.status(500).json({
-      error: 'Failed to upload documents',
-      details: error.message
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to upload documents',
+      error: error.message
     });
   }
 };

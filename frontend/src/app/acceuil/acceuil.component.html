@@ -13,24 +13,23 @@
       class="container-x flex items-center justify-between h-18 py-3"
     >
       <!-- LOGO -->
+<a
+  routerLink="/"
+  class="flex items-center gap-3 shrink-0"
+  [attr.aria-label]="'HOME.ACCESSIBILITY.HOME' | translate"
+>
+  <img
+    [src]="logoAssetUrl"
+    alt="Tunisia Charity"
+    class="h-18 w-18 object-contain shrink-0"
+  />
 
-      <a
-        routerLink="/"
-        class="flex items-center gap-3"
-        [attr.aria-label]="'HOME.ACCESSIBILITY.HOME' | translate"
-      >
-        <img
-          [src]="logoAssetUrl"
-          alt="Tunisia Charity"
-          class="h-12 w-12 rounded-full object-contain bg-white"
-        />
-
-        <span
-          class="font-display text-xl font-semibold text-primary hidden sm:inline"
-        >
-          Tunisia Charity
-        </span>
-      </a>
+  <span
+    class="font-display text-xl font-semibold text-primary hidden sm:inline"
+  >
+    
+  </span>
+</a>
 
       <!-- DESKTOP NAVIGATION -->
 

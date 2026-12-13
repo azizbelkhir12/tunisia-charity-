@@ -32,6 +32,26 @@ interface Enfant {
   age: number;
 }
 
+interface UploadedDocument {
+  _id?: string;
+  data?: any;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  description?: string;
+}
+
+interface LegacyDocuments {
+  personalPhoto?: string;
+  housePhoto?: string;
+  bulletin?: {
+    data?: any;
+    originalName?: string;
+    mimeType?: string;
+    size?: number;
+  };
+}
+
 interface Beneficiaire {
   id: string;
   _id?: string;
@@ -44,20 +64,9 @@ interface Beneficiaire {
   gouvernorat: string;
 
   age: number;
-
   enfants: Enfant[];
 
-  documents?: {
-    personalPhoto?: string;
-    housePhoto?: string;
-
-    bulletin?: {
-      data?: any;
-      originalName?: string;
-      mimeType?: string;
-      size?: number;
-    };
-  } | null;
+  documents?: UploadedDocument[] | LegacyDocuments | null;
 
   [key: string]: any;
 }
@@ -86,15 +95,17 @@ interface Affectation {
 
 interface DocFile {
   id: string;
-
   nom: string;
   type: string;
   taille: string;
   url?: string;
+  description?: string;
+
   kind:
     | 'personalPhoto'
     | 'housePhoto'
-    | 'bulletin';
+    | 'bulletin'
+    | 'uploaded';
 }
 
 interface Depot {
@@ -485,24 +496,24 @@ export class GestionBeneficiairesComponent implements OnInit {
     }
 
     const beneficiaireData = {
-      nom: this.form.nom.trim(),
+      name: this.form.nom.trim(),
 
-      prenom: this.form.prenom.trim(),
+      lastname: this.form.prenom.trim(),
 
       email: this.form.email.trim(),
 
-      telephone: this.form.telephone.trim(),
+      phoneNumber: this.form.telephone.trim(),
 
-      motDePasse: this.form.motDePasse,
+      password: this.form.motDePasse,
 
-      adresse: this.form.adresse.trim(),
+      address: this.form.adresse.trim(),
 
       gouvernorat: this.form.gouvernorat,
 
-      age: Number(this.form.age),
+      Age: Number(this.form.age),
 
-      enfants: this.enfants.map((enfant) => ({
-        nom: enfant.nom.trim(),
+      children: this.enfants.map((enfant) => ({
+        name: enfant.nom.trim(),
 
         age: Number(enfant.age),
       })),
@@ -838,151 +849,138 @@ export class GestionBeneficiairesComponent implements OnInit {
   }
 
   
- private buildDepots(): void {
+ 
+private buildDepots(): void {
   const result: Depot[] = [];
 
-  this.beneficiaires.forEach(
-    beneficiaire => {
+  this.beneficiaires.forEach((beneficiaire) => {
 
-      const documents =
-        beneficiaire.documents;
+    const documents = beneficiaire.documents;
 
-      if (!documents) {
-        return;
-      }
-
-      const fichiers: DocFile[] = [];
-
-      // =====================================================
-      // PERSONAL PHOTO
-      // =====================================================
-
-      if (documents.personalPhoto) {
-        const fileName =
-          this.getFileNameFromPath(
-            documents.personalPhoto
-          );
-
-        fichiers.push({
-          id:
-            `${beneficiaire.id}-personal-photo`,
-
-          nom:
-            fileName ||
-            'Photo personnelle',
-
-          type:
-            this.getFileExtension(
-              fileName ||
-              documents.personalPhoto
-            ),
-
-          taille:
-            '—',
-
-          url:
-            documents.personalPhoto,
-
-          kind:
-            'personalPhoto'
-        });
-      }
-
-      // =====================================================
-      // HOUSE PHOTO
-      // =====================================================
-
-      if (documents.housePhoto) {
-        const fileName =
-          this.getFileNameFromPath(
-            documents.housePhoto
-          );
-
-        fichiers.push({
-          id:
-            `${beneficiaire.id}-house-photo`,
-
-          nom:
-            fileName ||
-            'Photo du domicile',
-
-          type:
-            this.getFileExtension(
-              fileName ||
-              documents.housePhoto
-            ),
-
-          taille:
-            '—',
-
-          url:
-            documents.housePhoto,
-
-          kind:
-            'housePhoto'
-        });
-      }
-
-      const bulletin =
-        documents.bulletin;
-
-      if (
-        bulletin &&
-        (
-          bulletin.originalName ||
-          bulletin.data
-        )
-      ) {
-        fichiers.push({
-          id:
-            `${beneficiaire.id}-bulletin`,
-
-          nom:
-            bulletin.originalName ||
-            'bulletin.pdf',
-
-          type:
-            this.normalizeDocumentType(
-              bulletin.mimeType || '',
-              bulletin.originalName ||
-                'bulletin.pdf'
-            ),
-
-          taille:
-            this.formatDocumentSize(
-              bulletin.size
-            ),
-
-          kind:
-            'bulletin'
-        });
-      }
-
-      // No submitted documents
-      if (fichiers.length === 0) {
-        return;
-      }
-
-      result.push({
-        id:
-          beneficiaire.id,
-
-        beneficiaireId:
-          beneficiaire.id,
-
-        date:
-          beneficiaire['updatedAt'] ??
-          beneficiaire['createdAt'] ??
-          '',
-
-        fichiers
-      });
+    if (!documents) {
+      return;
     }
-  );
+
+    const fichiers: DocFile[] = [];
+
+    // =========================================
+    // NEW STRUCTURE: ARRAY OF UPLOADED DOCUMENTS
+    // =========================================
+
+    if (Array.isArray(documents)) {
+
+      documents.forEach((doc: UploadedDocument, index: number) => {
+
+        fichiers.push({
+          id: doc._id || `${beneficiaire.id}-doc-${index}`,
+
+          nom: doc.originalName || `Document ${index + 1}`,
+
+          type: this.normalizeDocumentType(
+            doc.mimeType || '',
+            doc.originalName || ''
+          ),
+
+          taille: this.formatDocumentSize(doc.size),
+
+          description: doc.description || '',
+
+          kind: 'uploaded'
+        });
+
+      });
+
+    }
+
+    // =========================================
+    // OLD STRUCTURE: PERSONAL PHOTO / HOUSE PHOTO
+    // / BULLETIN
+    // =========================================
+
+    else {
+
+      // Personal photo
+      if (documents.personalPhoto) {
+
+        const fileName = this.getFileNameFromPath(
+          documents.personalPhoto
+        );
+
+        fichiers.push({
+          id: `${beneficiaire.id}-personal-photo`,
+          nom: fileName || 'Photo personnelle',
+          type: this.getFileExtension(fileName),
+          taille: '—',
+          url: documents.personalPhoto,
+          kind: 'personalPhoto'
+        });
+      }
+
+      // House photo
+      if (documents.housePhoto) {
+
+        const fileName = this.getFileNameFromPath(
+          documents.housePhoto
+        );
+
+        fichiers.push({
+          id: `${beneficiaire.id}-house-photo`,
+          nom: fileName || 'Photo du domicile',
+          type: this.getFileExtension(fileName),
+          taille: '—',
+          url: documents.housePhoto,
+          kind: 'housePhoto'
+        });
+      }
+
+      // Bulletin
+      const bulletin = documents.bulletin;
+
+      if (bulletin && (bulletin.originalName || bulletin.data)) {
+
+        fichiers.push({
+          id: `${beneficiaire.id}-bulletin`,
+          nom: bulletin.originalName || 'bulletin.pdf',
+
+          type: this.normalizeDocumentType(
+            bulletin.mimeType || '',
+            bulletin.originalName || 'bulletin.pdf'
+          ),
+
+          taille: this.formatDocumentSize(bulletin.size),
+
+          kind: 'bulletin'
+        });
+      }
+    }
+
+    // =========================================
+    // ADD DEPOT
+    // =========================================
+
+    if (fichiers.length === 0) {
+      return;
+    }
+
+    result.push({
+      id: beneficiaire.id,
+      beneficiaireId: beneficiaire.id,
+
+      date:
+        beneficiaire['updatedAt'] ??
+        beneficiaire['createdAt'] ??
+        '',
+
+      fichiers
+    });
+
+  });
 
   this.depots = result;
 
+  console.log('Documents récupérés:', this.depots);
 }
+
 
 private getFileNameFromPath(
   path: string

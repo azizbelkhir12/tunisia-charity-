@@ -5,7 +5,7 @@ const uploadImage = require('../utils/uploadImage');
 const imgurUpload = require('../utils/imgurUpload');
 const { auth, adminAuth } = require('../utils/auth');
 
-router.get('/volunteers', adminAuth, volunteerController.getAllVolunteers);
+router.get('/volunteers', volunteerController.getAllVolunteers);
 router.get('/getvolunteers/:id', auth, volunteerController.getVolunteerById);
 router.put('/:id/status', adminAuth, volunteerController.changeVolunteerStatus);
 router.put('/update/:id/', auth, volunteerController.updateVolunteer);
