@@ -283,11 +283,6 @@ exports.requestOtp = async (req, res) => {
       `
     });
 
-    console.log(
-      'OTP envoyé à :',
-      normalizedEmail
-    );
-
     return res.status(200).json({
       message:
         'OTP sent successfully. Please verify your email.'
@@ -542,11 +537,6 @@ exports.rejectDemande = async (req, res) => {
     `,
   });
 
-  console.log(
-    "E-mail d'acceptation envoyé :",
-    info.messageId,
-  );
-
   return info;
 }
 
@@ -590,11 +580,6 @@ async function sendRejectionEmail(email, fullName) {
       </div>
     `,
   });
-
-  console.log(
-    'E-mail de refus envoyé :',
-    info.messageId,
-  );
 
   return info;
 }

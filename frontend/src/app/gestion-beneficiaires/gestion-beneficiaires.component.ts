@@ -977,8 +977,6 @@ private buildDepots(): void {
   });
 
   this.depots = result;
-
-  console.log('Documents récupérés:', this.depots);
 }
 
 

@@ -3,7 +3,6 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const bodyParser = require('body-parser');
 const http = require('http');
-const socketIo = require('socket.io');
 const connectDB = require('./config/db');
 const routes = require('./routes/index.js');
 const donorRoutes = require('./routes/donorRoutes');
@@ -25,12 +24,7 @@ const app = express();
 const allowedOrigin = process.env.FRONTEND_URL || 'http://localhost:4200';
 
 const server = http.createServer(app);
-const io = socketIo(server, {
-  cors: {
-    origin: allowedOrigin,
-    methods: ['GET', 'POST']
-  }
-});
+
 
 app.disable('x-powered-by');
 app.use(bodyParser.json({ limit: '10mb' }));
@@ -43,9 +37,6 @@ app.use(cors({
 }));
 app.use(express.json());
 app.use('/uploads', express.static('uploads'));
-
-require('./socket/socket')(io);
-
 
 
 //database connection 

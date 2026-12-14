@@ -252,8 +252,6 @@ exports.forgotPassword = async (req, res) => {
       `
     });
 
-    console.log('Email sent successfully:', emailResult.messageId);
-
     return res.status(200).json({
       message: 'Email envoyé avec les instructions.'
     });

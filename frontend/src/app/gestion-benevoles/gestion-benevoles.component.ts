@@ -326,9 +326,7 @@ loadDemandes(): void {
         this.loadVolunteers();
 
         if (response.emailSent) {
-          console.log(
-            'Demande acceptée et email envoyé.',
-          );
+          
         } else {
           console.warn(
             'Demande acceptée, mais email non envoyé :',
@@ -365,9 +363,7 @@ loadDemandes(): void {
         );
 
         if (response.emailSent) {
-          console.log(
-            'Demande refusée et email envoyé.',
-          );
+          
         } else {
           console.warn(
             'Demande refusée, mais email non envoyé :',
