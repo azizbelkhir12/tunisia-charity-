@@ -19,7 +19,7 @@ export interface VolunteerPayload {
 })
 export class DemandeService {
 
-  private apiUrl = 'http://localhost:5000/api/demande'
+  private apiUrl = '/api/demande'
 
   constructor( private http : HttpClient) { }
 

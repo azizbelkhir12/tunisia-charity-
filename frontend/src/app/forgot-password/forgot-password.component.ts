@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs/operators';
@@ -21,11 +22,23 @@ export class ForgotPasswordComponent implements OnInit {
   constructor(
     private titleService: Title,
     private metaService: Meta,
-    private authService: AuthService
+    private authService: AuthService,
+    private route: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
     this.configurePageMetadata();
+
+    const prefilledEmail = this.route.snapshot.queryParamMap.get('email');
+    const prefilledUserType = this.route.snapshot.queryParamMap.get('userType');
+
+    if (prefilledEmail) {
+      this.email = prefilledEmail.trim().toLowerCase();
+    }
+
+    if (prefilledUserType) {
+      this.userType = prefilledUserType.trim().toLowerCase();
+    }
   }
 
   onSubmit(): void {

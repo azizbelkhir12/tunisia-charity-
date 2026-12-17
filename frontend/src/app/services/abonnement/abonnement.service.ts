@@ -7,7 +7,7 @@ import { Observable } from 'rxjs';
 })
 export class AbonnementService {
 
-  private apiUrl = 'http://localhost:5000/api/abonnement'; 
+  private apiUrl = '/api/abonnement'; 
   constructor(private http : HttpClient) { }
 
   initiatePayment(paymentData: any): Observable<any> {

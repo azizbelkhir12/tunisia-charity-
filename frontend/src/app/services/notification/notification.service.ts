@@ -6,7 +6,7 @@ import { Observable } from 'rxjs';
   providedIn: 'root',
 })
 export class NotificationService {
-  private apiUrl = 'http://localhost:5000/api/notifications';
+  private apiUrl = '/api/notifications';
   constructor(private http: HttpClient) {}
 
   sendNotification(notificationData: any): Observable<any> {

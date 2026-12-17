@@ -7,7 +7,7 @@ import { Observable } from 'rxjs';
 })
 export class RapportService {
 
-  private apiUrl = 'http://localhost:5000/api/rapport'; 
+  private apiUrl = '/api/rapport'; 
   constructor(private http : HttpClient) { }
 
   getRapports(): Observable<any> {

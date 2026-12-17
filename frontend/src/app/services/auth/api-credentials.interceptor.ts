@@ -13,7 +13,7 @@ export class ApiCredentialsInterceptor implements HttpInterceptor {
     request: HttpRequest<unknown>,
     next: HttpHandler,
   ): Observable<HttpEvent<unknown>> {
-    if (!request.url.startsWith('http://localhost:5000/api/')) {
+    if (!request.url.startsWith('/api/')) {
       return next.handle(request);
     }
 

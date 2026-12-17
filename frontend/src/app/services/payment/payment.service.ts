@@ -8,7 +8,7 @@ import { Observable } from 'rxjs';
 })
 export class PaymentService {
 
-  private apiUrl = 'http://localhost:5000/api/payment'; 
+  private apiUrl = '/api/payment'; 
 
   constructor(private http : HttpClient) { }
 

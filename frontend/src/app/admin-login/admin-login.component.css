@@ -102,6 +102,22 @@
   display: block;
 }
 
+.forgot-password-row {
+  margin-top: 10px;
+  text-align: right;
+}
+
+.forgot-password-link {
+  color: #007bff;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.forgot-password-link:hover {
+  color: #0056b3;
+  text-decoration: underline;
+}
+
 textarea.box {
   width: 100%;
   padding: 12px;

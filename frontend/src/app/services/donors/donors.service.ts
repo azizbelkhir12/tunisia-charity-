@@ -7,8 +7,8 @@ import { Observable } from 'rxjs';
 })
 export class DonorsService {
 
-  private apiUrl = 'http://localhost:5000/api/donors'; 
-  private baseUrl = 'http://localhost:5000/api/donations';
+  private apiUrl = '/api/donors'; 
+  private baseUrl = '/api/donations';
   constructor(private http : HttpClient) { }
 
   getDonors(): Observable<any[]> {

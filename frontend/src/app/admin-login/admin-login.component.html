@@ -14,7 +14,17 @@
               <input type="email" placeholder="Enter your email" class="box styled-input" [(ngModel)]="loginData.email" name="email" required/>
               
               <input type="password" placeholder="Password" class="box styled-input" [(ngModel)]="loginData.password" name="password" required/>
-              <button type="submit" class="btn-Flower" [disabled]="loginForm.invalid" (click)="submitLogin()">Login</button>
+              <button type="submit" class="btn-Flower" [disabled]="loginForm.invalid">Login</button>
+
+              <div class="forgot-password-row">
+                <a
+                  routerLink="/forgot-password"
+                  [queryParams]="{ userType: 'admin', email: loginData.email || null }"
+                  class="forgot-password-link"
+                >
+                  Mot de passe oublié ?
+                </a>
+              </div>
 
               <div style="padding-top: 10px;">
                 <span class="errorMsg">{{ loginErrorMsg }}</span>

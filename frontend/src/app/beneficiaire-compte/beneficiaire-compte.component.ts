@@ -347,7 +347,7 @@ export class BeneficiaireCompteComponent implements OnInit {
       return photoUrl;
     }
 
-    return `http://localhost:3000${photoUrl}`;
+    return `${photoUrl}`;
   }
 
   get profileInitials(): string {

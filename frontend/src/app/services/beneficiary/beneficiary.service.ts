@@ -7,7 +7,7 @@ import { Observable } from 'rxjs';
 })
 export class BeneficiaryService {
 
-  private apiUrl = 'http://localhost:5000/api/beneficiaries'; 
+  private apiUrl = '/api/beneficiaries'; 
 
   constructor(private http : HttpClient) { }
 

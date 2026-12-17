@@ -178,9 +178,23 @@ exports.forgotPassword = async (req, res) => {
 
     const user = await Model.findOne({ email: { $eq: safeEmail } });
 
+    // For admin password reset, only send the email when the address matches the real admin account.
+    // Return a generic success response otherwise to avoid account enumeration.
     if (!user) {
+      if (userType === 'admin') {
+        return res.status(200).json({
+          message: 'Si cet email correspond au compte administrateur, un lien de réinitialisation a été envoyé.'
+        });
+      }
+
       return res.status(404).json({
         message: 'Utilisateur non trouvé.'
+      });
+    }
+
+    if (userType === 'admin' && user.email.toLowerCase() !== safeEmail) {
+      return res.status(200).json({
+        message: 'Si cet email correspond au compte administrateur, un lien de réinitialisation a été envoyé.'
       });
     }
 
@@ -203,7 +217,7 @@ exports.forgotPassword = async (req, res) => {
     const resetUrl =
       `${process.env.FRONTEND_URL}/reset-password?token=${encodedToken}`;
 
-    const emailResult = await sendEmail({
+    await sendEmail({
       to: user.email,
       subject: 'Réinitialisation de votre mot de passe',
       html: `
@@ -253,7 +267,10 @@ exports.forgotPassword = async (req, res) => {
     });
 
     return res.status(200).json({
-      message: 'Email envoyé avec les instructions.'
+      message:
+        userType === 'admin'
+          ? 'Si cet email correspond au compte administrateur, un lien de réinitialisation a été envoyé.'
+          : 'Email envoyé avec les instructions.'
     });
   } catch (error) {
     console.error('Forgot Password Error:', {

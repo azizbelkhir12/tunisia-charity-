@@ -8,7 +8,7 @@ import { Router } from '@angular/router';
   providedIn: 'root',
 })
 export class AuthService {
-  private apiUrl = 'http://localhost:5000/api';
+  private apiUrl = '/api';
   // Only one BehaviorSubject
   currentUser: BehaviorSubject<any>;
 

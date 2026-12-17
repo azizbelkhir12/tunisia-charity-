@@ -6,7 +6,7 @@ import { Observable } from 'rxjs';
   providedIn: 'root'
 })
 export class ProjetService {
-  private apiUrl = 'http://localhost:5000/api/projects';
+  private apiUrl = '/api/projects';
   private imgurClientId = '8613856d5e58443'; // Your Imgur client ID
 
   constructor(private http: HttpClient) { }

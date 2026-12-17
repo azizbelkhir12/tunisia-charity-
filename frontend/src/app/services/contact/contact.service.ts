@@ -6,7 +6,7 @@ import { Observable, throwError } from 'rxjs';
   providedIn: 'root'
 })
 export class ContactService {
-  private apiUrl = 'http://localhost:5000/api/feedback';
+  private apiUrl = '/api/feedback';
 
   constructor( private http: HttpClient) { }
 
