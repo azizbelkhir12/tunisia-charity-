@@ -1,6 +1,7 @@
 const Notification = require('../models/Notification');
 const Beneficiary = require('../models/Beneficiary');
 const Volunteer = require('../models/Volunteer');
+const Donor = require('../models/Donor');
 const { sendEmail } = require('../config/mailer');
 const mongoose = require('mongoose');
 
@@ -104,11 +105,50 @@ exports.sendNotification = async (req, res) => {
         }
 
         /*
-         * 3. ID doesn't belong to anyone
+         * 3. Check if the ID belongs to a Donor
+         */
+        const donor = await Donor.findById(id);
+
+        if (donor) {
+
+            const notification = new Notification({
+                idBeneficiaire: null,
+                idVolunteer: null,
+                idDonateur: donor._id,
+                titre,
+                contenu,
+                dateEnvoi: new Date()
+            });
+
+            const savedNotification = await notification.save();
+
+            // Add notification reference to donor
+            donor.notifications.push(savedNotification._id);
+            await donor.save();
+
+            return res.status(201).json({
+                success: true,
+                message: "Notification sent successfully",
+                userType: "donor",
+
+                data: {
+                    notification: savedNotification,
+
+                    user: {
+                        id: donor._id,
+                        name: donor.name,
+                        email: donor.email
+                    }
+                }
+            });
+        }
+
+        /*
+         * 4. ID doesn't belong to anyone
          */
         return res.status(404).json({
             success: false,
-            message: "Beneficiary or Volunteer not found"
+            message: "Beneficiary, Volunteer or Donor not found"
         });
 
     } catch (error) {
@@ -134,43 +174,54 @@ exports.broadcastNotification = async (req, res) => {
             });
         }
 
-        // Get all beneficiaries
-        const beneficiaries = await Beneficiary.find();
+        // Get all members: beneficiaries, donors and volunteers
+        const [beneficiaries, donors, volunteers] = await Promise.all([
+            Beneficiary.find(),
+            Donor.find(),
+            Volunteer.find()
+        ]);
 
-        if (!beneficiaries || beneficiaries.length === 0) {
+        const recipients = [
+            ...beneficiaries.map((user) => ({ user, Model: Beneficiary, field: 'idBeneficiaire' })),
+            ...donors.map((user) => ({ user, Model: Donor, field: 'idDonateur' })),
+            ...volunteers.map((user) => ({ user, Model: Volunteer, field: 'idVolunteer' }))
+        ];
+
+        if (recipients.length === 0) {
             return res.status(404).json({ 
                 success: false,
-                message: 'No beneficiaries found' 
+                message: 'No members found' 
             });
         }
 
         const broadcastDate = new Date();
-        const notificationIds = [];
-        const notifications = [];
+        let notificationsCount = 0;
 
-        // Create a notification for each beneficiary
-        for (const beneficiary of beneficiaries) {
+        // Create one notification per member and keep the reference on his profile
+        for (const { user, Model, field } of recipients) {
             const notification = new Notification({
-                idBeneficiaire: beneficiary._id,
+                [field]: user._id,
                 titre,
                 contenu,
                 dateEnvoi: broadcastDate
             });
 
             const savedNotification = await notification.save();
-            notificationIds.push(savedNotification._id);
-            notifications.push(savedNotification);
 
-            // Add notification to beneficiary's notifications array
-            beneficiary.notifications.push(savedNotification._id);
-            await beneficiary.save();
+            user.notifications.push(savedNotification._id);
+            await user.save();
+
+            notificationsCount++;
         }
 
         res.status(201).json({
             success: true,
-            message: `Notification broadcasted successfully to ${beneficiaries.length} beneficiaries`,
+            message: `Notification broadcasted successfully to ${notificationsCount} members`,
             data: {
-                notificationsCount: notifications.length,
+                notificationsCount,
+                beneficiariesCount: beneficiaries.length,
+                donorsCount: donors.length,
+                volunteersCount: volunteers.length,
                 broadcastDate
             }
         });
@@ -189,6 +240,8 @@ exports.getAllNotifications = async (req, res) => {
     try {
         const notifications = await Notification.find()
             .populate('idBeneficiaire', 'name lastname email phoneNumber')
+            .populate('idVolunteer', 'name lastName email')
+            .populate('idDonateur', 'name email phone')
             .sort({ dateEnvoi: -1 });
 
         res.status(200).json({
@@ -274,9 +327,34 @@ exports.getNotificationsByUserId = async (req, res) => {
             });
         }
 
+        /*
+         * 3. Check if ID belongs to a Donor
+         */
+        const donor = await Donor.findById(id);
+
+        if (donor) {
+            const notifications = await Notification.find({
+                idDonateur: id
+            })
+                .populate("idDonateur", "name email phone")
+                .sort({ dateEnvoi: -1 });
+
+            return res.status(200).json({
+                success: true,
+                userType: "donor",
+                count: notifications.length,
+                user: {
+                    id: donor._id,
+                    name: donor.name,
+                    email: donor.email
+                },
+                notifications
+            });
+        }
+
         return res.status(404).json({
             success: false,
-            message: "Beneficiary or Volunteer not found"
+            message: "Beneficiary, Volunteer or Donor not found"
         });
 
     } catch (error) {
@@ -414,13 +492,91 @@ exports.markAllNotificationsAsRead = async (req, res) => {
       });
     }
 
+    const donor = await Donor.findById(id);
+
+    if (donor) {
+      await Donor.findByIdAndUpdate(
+        id,
+        {
+          $addToSet: {
+            readNotifications: {
+              $each: donor.notifications
+            }
+          }
+        }
+      );
+
+      return res.status(200).json({
+        success: true,
+        userType: "donor",
+        message: "Toutes les notifications ont été marquées comme lues"
+      });
+    }
+
     return res.status(404).json({
       success: false,
-      message: "Beneficiary or Volunteer not found"
+      message: "Beneficiary, Volunteer or Donor not found"
     });
 
   } catch (error) {
     console.error("Error marking notifications as read:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+
+exports.markNotificationAsRead = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { notificationId } = req.body || {};
+
+    if (!mongoose.Types.ObjectId.isValid(id) || !mongoose.Types.ObjectId.isValid(notificationId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid user ID or notification ID"
+      });
+    }
+
+    let Model = Beneficiary;
+    let user = await Model.findById(id);
+    let userType = "beneficiary";
+
+    if (!user) {
+      Model = Volunteer;
+      user = await Model.findById(id);
+      userType = "volunteer";
+    }
+
+    if (!user) {
+      Model = Donor;
+      user = await Model.findById(id);
+      userType = "donor";
+    }
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Beneficiary, Volunteer or Donor not found"
+      });
+    }
+
+    await Model.findByIdAndUpdate(
+      id,
+      { $addToSet: { readNotifications: notificationId } }
+    );
+
+    return res.status(200).json({
+      success: true,
+      userType,
+      message: "Notification marquée comme lue"
+    });
+
+  } catch (error) {
+    console.error("Error marking notification as read:", error);
 
     return res.status(500).json({
       success: false,

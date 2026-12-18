@@ -1102,6 +1102,263 @@ tbody tr:last-child {
 
 
 /* ==========================================
+   NOTIFICATION BADGES
+========================================== */
+
+.notification-count {
+  min-width: 22px;
+  height: 22px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  margin-left: auto;
+  padding: 0 6px;
+
+  background: #ffffff;
+  color: var(--primary);
+
+  border-radius: 999px;
+
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.notification-count.active-count {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.mobile-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 18px;
+  height: 18px;
+
+  margin-left: 6px;
+  padding: 0 5px;
+
+  border-radius: 999px;
+
+  background: var(--primary);
+  color: var(--primary-foreground);
+
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.mobile-navigation-item.active .mobile-count {
+  background: #ffffff;
+  color: var(--primary);
+}
+
+
+/* ==========================================
+   NOTIFICATIONS
+========================================== */
+
+.secondary-action-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.notification-search {
+  margin-top: 20px;
+  margin-bottom: 0;
+}
+
+.loading-state,
+.error-message {
+  margin-top: 20px;
+
+  padding: 16px;
+
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  background: rgba(241, 239, 235, 0.3);
+
+  color: var(--muted-foreground);
+
+  font-size: 14px;
+}
+
+.error-message {
+  border-color: rgba(220, 38, 38, 0.3);
+  background: rgba(220, 38, 38, 0.06);
+  color: var(--destructive);
+}
+
+.notification-list {
+  display: flex;
+  flex-direction: column;
+
+  gap: 12px;
+
+  margin-top: 20px;
+}
+
+.notification-card {
+  display: flex;
+
+  gap: 14px;
+
+  padding: 16px;
+
+  border: 1px solid var(--border);
+  border-radius: 16px;
+
+  background: var(--background);
+
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.notification-card.unread {
+  border-color: rgba(31, 79, 122, 0.35);
+  background: rgba(254, 229, 138, 0.28);
+}
+
+.notification-icon-box {
+  width: 38px;
+  height: 38px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex: 0 0 38px;
+
+  border-radius: 50%;
+
+  background: var(--accent);
+
+  color: var(--primary);
+}
+
+.notification-icon {
+  width: 17px;
+  height: 17px;
+}
+
+.notification-content {
+  flex: 1;
+
+  min-width: 0;
+}
+
+.notification-title-row {
+  display: flex;
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 8px;
+}
+
+.notification-title-row h3 {
+  margin: 0;
+
+  color: var(--ink);
+
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.notification-type,
+.new-badge {
+  display: inline-flex;
+  align-items: center;
+
+  padding: 3px 8px;
+
+  border-radius: 999px;
+
+  font-size: 10px;
+}
+
+.notification-type {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.new-badge {
+  background: var(--primary);
+  color: #ffffff;
+
+  font-weight: 600;
+}
+
+.notification-text {
+  margin: 8px 0 0;
+
+  color: var(--muted-foreground);
+
+  font-size: 13px;
+  line-height: 1.55;
+
+  overflow-wrap: anywhere;
+}
+
+.notification-footer {
+  display: flex;
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 16px;
+
+  margin-top: 9px;
+}
+
+.notification-date {
+  color: var(--muted-foreground);
+
+  font-size: 11px;
+}
+
+.mark-read-button {
+  padding: 0;
+
+  border: none;
+
+  background: transparent;
+
+  color: var(--primary);
+
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.mark-read-button:hover {
+  text-decoration: underline;
+}
+
+.empty-notifications {
+  padding: 35px;
+
+  color: var(--muted-foreground);
+
+  font-size: 14px;
+
+  text-align: center;
+}
+
+.empty-notification-icon {
+  width: 30px;
+  height: 30px;
+
+  margin-bottom: 10px;
+
+  color: var(--primary);
+}
+
+
+/* ==========================================
    RESPONSIVE >= 640px
 ========================================== */
 

@@ -29,8 +29,12 @@ export class NotificationService {
     return this.http.get(`${this.apiUrl}/getall`);
   }
 
-  markAllNotificationsAsRead(beneficiaryId: string): Observable<any> {
-    return this.http.put(`${this.apiUrl}/${beneficiaryId}/read-all`, {});
+  markAllNotificationsAsRead(userId: string): Observable<any> {
+    return this.http.put(`${this.apiUrl}/${userId}/read-all`, {});
+  }
+
+  markNotificationAsRead(userId: string, notificationId: string): Observable<any> {
+    return this.http.put(`${this.apiUrl}/${userId}/read-one`, { notificationId });
   }
 
   sendEmailNotification(email: string,broadcast: boolean = false,): Observable<any> {

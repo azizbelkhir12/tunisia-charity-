@@ -29,6 +29,14 @@
         <span>
           {{ item.label }}
         </span>
+
+        <span
+          *ngIf="item.id === 'notifications' && unreadNotificationsCount > 0"
+          class="notification-count"
+          [class.active-count]="tab === 'notifications'"
+        >
+          {{ unreadNotificationsCount }}
+        </span>
       </button>
     </nav>
 
@@ -122,6 +130,13 @@
           (click)="setTab(item.id)"
         >
           {{ item.label }}
+
+          <span
+            *ngIf="item.id === 'notifications' && unreadNotificationsCount > 0"
+            class="mobile-count"
+          >
+            {{ unreadNotificationsCount }}
+          </span>
         </button>
       </div>
 
@@ -849,6 +864,131 @@
             </section>
           </div>
         </ng-container>
+
+        <!-- ================================================= -->
+        <!-- NOTIFICATIONS -->
+        <!-- ================================================= -->
+
+        <section *ngIf="tab === 'notifications'" class="main-card">
+          <div class="information-header">
+            <div>
+              <h2 class="card-title">Notifications</h2>
+
+              <p class="card-subtitle">
+                Messages envoyés par l'administration.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              class="secondary-action-button"
+              [disabled]="notificationLoading || unreadNotificationsCount === 0"
+              (click)="markAllNotificationsAsRead()"
+            >
+              <i-lucide name="check-circle-2" class="button-icon"></i-lucide>
+
+              Tout marquer comme lu
+            </button>
+          </div>
+
+          <!-- SEARCH -->
+
+          <div
+            *ngIf="!notificationLoading"
+            class="search-wrapper notification-search"
+          >
+            <i-lucide name="search" class="search-icon"></i-lucide>
+
+            <input
+              type="text"
+              [(ngModel)]="notificationQuery"
+              name="notificationQuery"
+              placeholder="Rechercher une notification..."
+              class="input-x search-input"
+            />
+          </div>
+
+          <!-- LOADING -->
+
+          <div *ngIf="notificationLoading" class="loading-state">
+            Chargement des notifications...
+          </div>
+
+          <!-- ERROR -->
+
+          <div
+            *ngIf="notificationLoadError && !notificationLoading"
+            class="error-message"
+          >
+            {{ notificationLoadError }}
+          </div>
+
+          <!-- LIST -->
+
+          <div
+            *ngIf="!notificationLoading && !notificationLoadError"
+            class="notification-list"
+          >
+            <article
+              *ngFor="let notification of filteredNotifications"
+              class="notification-card"
+              [class.unread]="!isNotificationRead(notification.id)"
+            >
+              <div class="notification-icon-box">
+                <i-lucide name="megaphone" class="notification-icon"></i-lucide>
+              </div>
+
+              <div class="notification-content">
+                <div class="notification-title-row">
+                  <h3>
+                    {{ notification.titre }}
+                  </h3>
+
+                  <span *ngIf="notification.type" class="notification-type">
+                    {{ notification.type }}
+                  </span>
+
+                  <span
+                    *ngIf="!isNotificationRead(notification.id)"
+                    class="new-badge"
+                  >
+                    Nouveau
+                  </span>
+                </div>
+
+                <p class="notification-text">
+                  {{ notification.contenu }}
+                </p>
+
+                <div class="notification-footer">
+                  <span class="notification-date">
+                    {{ formatDate(notification.date) }}
+                  </span>
+
+                  <button
+                    *ngIf="!isNotificationRead(notification.id)"
+                    type="button"
+                    class="mark-read-button"
+                    (click)="markNotificationAsRead(notification.id)"
+                  >
+                    Marquer comme lu
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- EMPTY -->
+
+            <div
+              *ngIf="filteredNotifications.length === 0"
+              class="empty-notifications"
+            >
+              <i-lucide name="bell-off" class="empty-notification-icon"></i-lucide>
+
+              <p>Aucune notification trouvée.</p>
+            </div>
+          </div>
+        </section>
       </main>
     </ng-container>
   </div>

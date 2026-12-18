@@ -13,7 +13,21 @@ const DonorSchema = new mongoose.Schema({
     assignedBeneficiaries: [{
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Beneficiary'
-    }]
+    }],
+    notifications: {
+        type: [{
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Notification'
+        }],
+        default: []
+    },
+    readNotifications: {
+        type: [{
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Notification'
+        }],
+        default: []
+    }
 });
 
 

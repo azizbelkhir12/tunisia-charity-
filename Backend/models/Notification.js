@@ -24,6 +24,12 @@ const notificationSchema = new mongoose.Schema({
         default: null
     },
 
+    idDonateur: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Donor',
+        default: null
+    },
+
     dateEnvoi: {
         type: Date,
         default: Date.now

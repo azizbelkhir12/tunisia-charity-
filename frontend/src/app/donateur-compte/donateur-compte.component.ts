@@ -1,7 +1,9 @@
 import { Component, OnInit } from '@angular/core';
+import { finalize } from 'rxjs';
 import { AuthService } from '../services/auth/auth.service';
 import { DonorsService } from '../services/donors/donors.service';
 import { RapportService } from '../services/rapport/rapport.service';
+import { NotificationService } from '../services/notification/notification.service';
 
 type DonorType = 'standard' | 'parrain';
 
@@ -22,6 +24,15 @@ interface Donor {
   status: DonorType;
   img?: string;
   assignedBeneficiaries?: any[];
+}
+
+interface NotificationItem {
+  id: string;
+  titre: string;
+  contenu: string;
+  date: string;
+  type: string;
+  read: boolean;
 }
 
 @Component({
@@ -103,14 +114,29 @@ export class DonateurCompteComponent implements OnInit {
 
   parrainages: any[] = [];
 
+  // =========================
+  // NOTIFICATIONS
+  // =========================
+
+  notifications: NotificationItem[] = [];
+  readNotificationIds: string[] = [];
+  notificationQuery = '';
+  notificationLoading = false;
+  notificationLoadError = '';
+
   constructor(
     private authService: AuthService,
     private donorService: DonorsService,
     private rapportService: RapportService,
+    private notificationService: NotificationService,
   ) {}
 
   ngOnInit(): void {
     this.donorId = this.authService.getCurrentUserId();
+
+    // Show the base navigation (including Notifications) immediately,
+    // even if the donor profile request is slow or fails.
+    this.buildNavigation();
 
     if (!this.donorId) {
       this.loading = false;
@@ -166,6 +192,17 @@ export class DonateurCompteComponent implements OnInit {
 
         this.draft = { ...this.infos };
 
+        // Read state is stored on the donor document, like for the other accounts
+        this.readNotificationIds = (donorData.readNotifications || [])
+          .map((notification: any) => {
+            if (typeof notification === 'object') {
+              return notification._id?.toString();
+            }
+
+            return notification?.toString();
+          })
+          .filter(Boolean);
+
         
         this.nom = this.infos.name;
         this.email = this.infos.email;
@@ -179,6 +216,9 @@ export class DonateurCompteComponent implements OnInit {
 
         // Génère automatiquement la navigation
         this.buildNavigation();
+
+        // Les notifications sont disponibles pour tous les donateurs
+        this.loadNotifications();
 
         // Un parrain récupère aussi ses bénéficiaires
         if (this.isParrain) {
@@ -241,6 +281,13 @@ export class DonateurCompteComponent implements OnInit {
       });
     }
 
+    // Notifications (available to both standard donors and sponsors)
+    this.navigationItems.push({
+      id: 'notifications',
+      label: 'Notifications',
+      icon: 'bell',
+    });
+
     const tabExists = this.navigationItems.some((item) => item.id === this.tab);
 
     if (!tabExists) {
@@ -250,6 +297,11 @@ export class DonateurCompteComponent implements OnInit {
 
   setTab(tab: string): void {
     this.tab = tab;
+
+    // Reload when coming back to the notification tab
+    if (tab === 'notifications') {
+      this.loadNotifications();
+    }
   }
 
 
@@ -494,6 +546,207 @@ export class DonateurCompteComponent implements OnInit {
 
       return total + (Array.isArray(children) ? children.length : 0);
     }, 0);
+  }
+
+  // ============================================================
+  // NOTIFICATIONS
+  // ============================================================
+
+  loadNotifications(): void {
+    if (!this.donorId) {
+      return;
+    }
+
+    this.notificationLoading = true;
+    this.notificationLoadError = '';
+
+    this.notificationService
+      .getNotificationById(this.donorId)
+      .pipe(
+        finalize(() => {
+          this.notificationLoading = false;
+        }),
+      )
+      .subscribe({
+        next: (response: any) => {
+          const notifications = this.extractNotifications(response);
+
+          this.notifications = notifications.map(
+            (notification: any, index: number) =>
+              this.mapNotification(notification, index),
+          );
+
+          // Keep the read state already loaded from the donor profile
+          const readIds = this.notifications
+            .filter((notification) => notification.read)
+            .map((notification) => notification.id);
+
+          this.readNotificationIds = Array.from(
+            new Set([...this.readNotificationIds, ...readIds]),
+          );
+        },
+
+        error: (error) => {
+          console.error('Erreur notifications:', error);
+
+          this.notificationLoadError =
+            'Impossible de charger les notifications.';
+        },
+      });
+  }
+
+  private extractNotifications(response: any): any[] {
+    if (!response) {
+      return [];
+    }
+
+    if (Array.isArray(response)) {
+      return response;
+    }
+
+    if (Array.isArray(response.notifications)) {
+      return response.notifications;
+    }
+
+    if (Array.isArray(response.data?.notifications)) {
+      return response.data.notifications;
+    }
+
+    if (Array.isArray(response.data)) {
+      return response.data;
+    }
+
+    return [];
+  }
+
+  private mapNotification(notification: any, index: number): NotificationItem {
+    return {
+      id: String(notification._id ?? notification.id ?? index),
+      titre: notification.titre ?? notification.title ?? 'Notification',
+      contenu:
+        notification.contenu ??
+        notification.content ??
+        notification.message ??
+        '',
+      date:
+        notification.dateEnvoi ??
+        notification.date ??
+        notification.createdAt ??
+        new Date().toISOString(),
+      type: notification.type ?? 'Notification',
+      read: Boolean(
+        notification.read ??
+          notification.isRead ??
+          notification.lu ??
+          notification.seen ??
+          false,
+      ),
+    };
+  }
+
+  get unreadNotificationsCount(): number {
+    return this.notifications.filter(
+      (notification) => !this.isNotificationRead(notification.id),
+    ).length;
+  }
+
+  isNotificationRead(id: string): boolean {
+    return this.readNotificationIds.some(
+      (readId) => readId.toString() === id.toString(),
+    );
+  }
+
+  markNotificationAsRead(id: string): void {
+    if (this.isNotificationRead(id)) {
+      return;
+    }
+
+    if (this.donorId) {
+      this.notificationService
+        .markNotificationAsRead(this.donorId, id)
+        .subscribe({
+          next: () => this.addReadNotification(id),
+          error: (error) => {
+            console.error('Erreur marquage notification:', error);
+
+            // Same behaviour as the other accounts: keep the UI in sync
+            this.addReadNotification(id);
+          },
+        });
+    } else {
+      this.addReadNotification(id);
+    }
+  }
+
+  markAllNotificationsAsRead(): void {
+    if (!this.donorId || this.notifications.length === 0) {
+      return;
+    }
+
+    this.notificationService
+      .markAllNotificationsAsRead(this.donorId)
+      .subscribe({
+        next: () => {
+          this.readNotificationIds = this.notifications.map((notification) =>
+            notification.id.toString(),
+          );
+
+          this.notifications = this.notifications.map((notification) => ({
+            ...notification,
+            read: true,
+          }));
+        },
+
+        error: (error) => {
+          console.error('Erreur marquage notifications:', error);
+        },
+      });
+  }
+
+  get filteredNotifications(): NotificationItem[] {
+    const query = this.notificationQuery.trim().toLowerCase();
+
+    if (!query) {
+      return this.notifications;
+    }
+
+    return this.notifications.filter(
+      (notification) =>
+        notification.titre.toLowerCase().includes(query) ||
+        notification.contenu.toLowerCase().includes(query),
+    );
+  }
+
+  private addReadNotification(id: string): void {
+    if (this.isNotificationRead(id)) {
+      return;
+    }
+
+    this.readNotificationIds = [...this.readNotificationIds, id];
+
+    const notification = this.notifications.find((item) => item.id === id);
+
+    if (notification) {
+      notification.read = true;
+    }
+  }
+
+  formatDate(date: string): string {
+    if (!date) {
+      return '';
+    }
+
+    const parsedDate = new Date(date);
+
+    if (isNaN(parsedDate.getTime())) {
+      return date;
+    }
+
+    return parsedDate.toLocaleDateString('fr-FR', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+    });
   }
 
   

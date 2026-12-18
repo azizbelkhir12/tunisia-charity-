@@ -9,6 +9,7 @@ router.get('/getNotifications/:id', notificationController.getNotificationsByUse
 router.get('/stats', notificationController.getNotificationStats);
 router.get('/getall', notificationController.getAllNotifications);
 router.put("/:id/read-all", notificationController.markAllNotificationsAsRead);
+router.put("/:id/read-one", notificationController.markNotificationAsRead);
 router.post('/emailBeneficiary', notificationController.emailBeneficiary);
 
 module.exports = router;
